@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"RoadmapKV/src/command"
+	"RoadmapKV/src/persistence"
 	"RoadmapKV/src/storage"
 )
 
@@ -88,6 +89,11 @@ func handleConnection(conn net.Conn, s *storage.Store) {
 
 			if cmdRes.Response != nil {
 				message := append(cmdRes.Response, '\n')
+
+				if cmdRes.IsAppendable {
+					persistence.PushToBuffer(message)
+				}
+
 				conn.Write(message)
 			}
 
