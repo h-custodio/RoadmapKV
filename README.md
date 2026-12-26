@@ -78,3 +78,19 @@ Run benchmark baselines:
 ```bash
 go test -bench=. -benchmem ./...
 ```
+
+Run the network load benchmark to measure request latency and throughput at
+several concurrency levels:
+
+```bash
+go run ./src/cmd/bench -duration=10s -clients "1,8,32,64"
+```
+
+The output reports successful operations per second, errors, and p50/p95/p99
+and maximum request latency for each number of persistent TCP clients. Use the
+highest client level that maintains an acceptable p99 and zero errors as the
+supported concurrency for the tested workload. The default workload is `PING`;
+use `-command="SET key value"` or another newline-delimited command to measure
+a different operation. Results are hardware- and workload-dependent, so record
+the command, value size, duration, Go version, and machine when publishing
+numbers.

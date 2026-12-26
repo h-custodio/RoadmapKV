@@ -1,6 +1,7 @@
 package clientserver
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -18,7 +19,6 @@ func CreateServer(s *storage.Store) error {
 		port = "8080"
 	}
 
-	// listen for incoming TCP connections
 	ln, err := net.Listen("tcp", ":"+port)
 	if err != nil {
 		log.Print(err)
@@ -26,12 +26,19 @@ func CreateServer(s *storage.Store) error {
 	}
 
 	fmt.Println("Server is listening...")
+	return Serve(ln, s)
+}
 
+// serve accepts TCP connections from ln until ln is closed
+func Serve(ln net.Listener, s *storage.Store) error {
 	// keep looping to handle further connections
 	for {
 		// waits for and returns the next connection to the listener
 		conn, err := ln.Accept()
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return nil
+			}
 			log.Println("Error accepting connection:", err)
 			// we want to keep handling other connections
 			continue
