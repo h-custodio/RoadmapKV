@@ -88,7 +88,10 @@ func handleConnection(conn net.Conn, s *storage.Store) {
 			data = data[parseRes.BytesConsumed:]
 
 			if cmdRes.Response != nil {
-				message := append(cmdRes.Response, '\n')
+				// avoids mutating underlying array by copying
+				message := make([]byte, len(cmdRes.Response)+1)
+				copy(message, cmdRes.Response)
+				message[len(cmdRes.Response)] = '\n'
 
 				if cmdRes.IsAppendable {
 					persistence.PushToBuffer(message)
