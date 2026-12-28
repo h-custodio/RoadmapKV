@@ -5,10 +5,16 @@ import (
 	"strings"
 )
 
+type Mutation struct {
+	Command string // "SET" or "DEL"
+	Key     string
+	Value   []byte // used by SET
+}
+
 type CmdResult struct {
-	Response     []byte
-	IsAppendable bool
-	CloseConn    bool
+	Response  []byte
+	Mutation  *Mutation // nil when no successful mutation should be persisted
+	CloseConn bool
 }
 
 func Execute(s *storage.Store, args [][]byte) CmdResult {
@@ -32,8 +38,7 @@ func Execute(s *storage.Store, args [][]byte) CmdResult {
 
 	case "PING":
 		return CmdResult{
-			Response:     []byte("PONG"),
-			IsAppendable: false,
+			Response: []byte("PONG"),
 		}
 
 	case "QUIT":
@@ -49,24 +54,26 @@ func Execute(s *storage.Store, args [][]byte) CmdResult {
 func set(s *storage.Store, args [][]byte) CmdResult {
 	if len(args) != 3 {
 		return CmdResult{
-			Response:     []byte("not valid"),
-			IsAppendable: false,
+			Response: []byte("not valid"),
 		}
 	}
 
 	// args[0] is set, args[1] is key, args[2] is value
 	s.Set(string(args[1]), args[2])
 	return CmdResult{
-		Response:     []byte("OK"),
-		IsAppendable: true,
+		Response: []byte("OK"),
+		Mutation: &Mutation{
+			Command: "SET",
+			Key:     string(args[1]),
+			Value:   append([]byte(nil), args[2]...),
+		},
 	}
 }
 
 func get(s *storage.Store, args [][]byte) CmdResult {
 	if len(args) != 2 {
 		return CmdResult{
-			Response:     []byte("not valid"),
-			IsAppendable: false,
+			Response: []byte("not valid"),
 		}
 	}
 
@@ -75,22 +82,19 @@ func get(s *storage.Store, args [][]byte) CmdResult {
 
 	if value == nil {
 		return CmdResult{
-			Response:     []byte("not valid"),
-			IsAppendable: false,
+			Response: []byte("not valid"),
 		}
 	}
 
 	return CmdResult{
-		Response:     value,
-		IsAppendable: false,
+		Response: value,
 	}
 }
 
 func del(s *storage.Store, args [][]byte) CmdResult {
 	if len(args) != 2 {
 		return CmdResult{
-			Response:     []byte("not valid"),
-			IsAppendable: false,
+			Response: []byte("not valid"),
 		}
 	}
 
@@ -99,14 +103,16 @@ func del(s *storage.Store, args [][]byte) CmdResult {
 
 	if !success {
 		return CmdResult{
-			Response:     []byte("not valid"),
-			IsAppendable: false,
+			Response: []byte("not valid"),
 		}
 	}
 
 	return CmdResult{
-		Response:     []byte("OK"),
-		IsAppendable: true,
+		Response: []byte("OK"),
+		Mutation: &Mutation{
+			Command: "DEL",
+			Key:     string(args[1]),
+		},
 	}
 }
 
