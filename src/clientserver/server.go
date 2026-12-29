@@ -84,6 +84,11 @@ func handleConnection(conn net.Conn, s *storage.Store) {
 
 			cmdRes := command.Execute(s, parseRes.Line)
 
+			// remember to handle error
+			if cmdRes.Mutation != nil {
+				persistence.PushToBuffer(cmdRes.Mutation)
+			}
+
 			// shifts the data, the state, buffer forward
 			data = data[parseRes.BytesConsumed:]
 
@@ -92,10 +97,6 @@ func handleConnection(conn net.Conn, s *storage.Store) {
 				message := make([]byte, len(cmdRes.Response)+1)
 				copy(message, cmdRes.Response)
 				message[len(cmdRes.Response)] = '\n'
-
-				if cmdRes.IsAppendable {
-					persistence.PushToBuffer(message)
-				}
 
 				conn.Write(message)
 			}
